@@ -34,14 +34,7 @@ function sharing(person) {
     <button class="pill" type="button" data-share data-text="${h(message)}">Share calendar</button>
     <a class="pill" href="${h(email)}">Email calendar</a>
     <button class="pill" type="button" id="share-calendar" data-copy="${h(url.href)}">Copy link</button>
-    <button class="pill" type="button" data-print>Print calendar</button>
     <span role="status"></span>
-  </div>
-  <div class="print-intro"><strong>Catawba Ridge Theatre · February 2027</strong>
-    <h2>Support ${h(person.name)}</h2>
-    <p>Choose an open date and give that dollar amount. Each full calendar raises $406 for student headshots and backstage curtains.</p>
-    <p>Reserve a date online and credit ${h(person.name)} when you pay.</p>
-    <a href="${h(url.href)}">${h(url.href)}</a>
   </div>`;
 }
 app.addEventListener('click', async e => {
@@ -51,7 +44,6 @@ app.addEventListener('click', async e => {
     catch {note.textContent='Select the note above to copy it';}
     return;
   }
-  if (e.target.closest('[data-print]')) return window.print();
   const button = e.target.closest('[data-share],[data-copy]');
   if (!button) return;
   const msg = button.parentElement.querySelector('[role=status]');

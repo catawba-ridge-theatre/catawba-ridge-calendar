@@ -144,6 +144,7 @@ test('share, email and copy link point to the public calendar from both views',a
   for(const path of ['/#/dashboard','/#/calendar/test-person']){
    await f.page.goto(origin+path);
    await f.page.locator('[data-share]').click();
+   assert.equal(await f.page.getByRole('button',{name:/print calendar/i}).count(),0);
    const message=await f.page.evaluate(()=>window.shareData.text);
    assert(message.endsWith('\n'+url));
    const mail=new URL(await f.page.locator('a[href^="mailto:"]').getAttribute('href'));
@@ -175,23 +176,5 @@ test('phone, Duo, tablet and desktop layouts survive rotation and fit all seven 
    }
   }
   assert.deepEqual(f.errors,[]);
- }finally{await f.context.close()}
-});
-test('single-page Letter and A4 calendar printouts from student and donor views',async()=>{
- const f=await fixture({account:true});
- try{
-  for(const path of ['/#/dashboard','/#/calendar/test-person']){
-   await f.page.goto(origin+path);
-   await f.page.locator('.calendar').waitFor();
-   await f.page.emulateMedia({media:'print'});
-   assert.equal(await f.page.locator('.print-intro:visible').count(),1);
-   assert.equal(await f.page.locator('.days button:visible').count(),28);
-   assert.equal(await f.page.locator('.sharebar:visible').count(),0);
-   for(const format of ['Letter','A4'])for(const landscape of [false,true]){
-    const pdf=await f.page.pdf({format,landscape});
-    assert.equal((pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)||[]).length,1,path+' '+format+' '+landscape);
-   }
-   await f.page.emulateMedia({media:'screen'});
-  }
  }finally{await f.context.close()}
 });

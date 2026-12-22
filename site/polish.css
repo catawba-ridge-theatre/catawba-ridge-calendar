@@ -71,12 +71,12 @@ progress{width:100%;accent-color:var(--green)}.admin-person{overflow-wrap:anywhe
 .auth-card .reveal{display:flex;gap:9px;align-items:center;margin:12px 0}
 .auth-card .reveal input{width:18px;height:18px;margin:0;accent-color:var(--green)}
 .summary .pill,.notice .pill{color:var(--green);background:white;margin:8px}
-.print-url{display:none}.dashboard progress{display:block;margin:10px 0}
+.dashboard progress{display:block;margin:10px 0}
 @media(max-width:660px){.topbar{flex-direction:column;height:auto;padding:14px;gap:12px}.topbar nav{flex-wrap:wrap;justify-content:center}.topbar .create-link{max-width:none}.dashboard-actions,.account-actions{flex-wrap:wrap}.admin .dash-head h1{font-size:44px}.sharebar{gap:8px}.sharebar .pill{padding:9px}}
 
 #credit{max-width:min(92vw,480px);padding:28px;color:var(--green);background:var(--paper);border:1px solid var(--line);border-radius:12px;overflow-wrap:anywhere}
 #credit::backdrop{background:#092919b8}#credit h2{margin:10px 0;font:700 36px Georgia}#reference{background:var(--cream);padding:12px}
-.print-intro{display:none}
+
 .sharebar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:440px}
 .sharebar .pill{display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.2;min-height:46px;padding:10px 7px;font-size:15px;color:var(--green);overflow-wrap:normal}
 .sharebar [data-share]{background:var(--green);color:white}
@@ -161,24 +161,5 @@ progress{width:100%;accent-color:var(--green)}.admin-person{overflow-wrap:anywhe
  .hero>*,.personal>section{padding:16px}
  .personal .calendar{padding:8px}
 }
-@page{size:auto;margin:12mm}
-@media print{
- html,body,#app,.personal,.dashboard,#dashboard-content,.personal>section{display:block!important;background:white!important;color:#111!important;margin:0!important;padding:0!important;min-height:0!important;height:auto!important;box-shadow:none!important}
- .topbar,footer,.dash-head,.personal>section>:not(.calendar):not(.print-intro),#dashboard-content>:not(.calendar):not(.print-intro),.sharebar,dialog{display:none!important}
- .print-intro{display:block;border-top:3pt solid #123d2c;padding-top:10pt;overflow-wrap:anywhere}
- .print-intro strong{font-size:10pt;text-transform:uppercase;letter-spacing:1pt}
- .print-intro h2{font:700 22pt/1.1 Georgia;margin:7pt 0}
- .print-intro p{font:11pt/1.3 Arial;margin:4pt 0}
- .print-intro a{display:block;font:9pt/1.25 Arial;margin:6pt 0 10pt;color:#123d2c}
- .personal .calendar,.dashboard .calendar{width:100%;max-width:none;background:white;box-shadow:none;padding:0;margin:0;break-inside:avoid;border-top:1pt solid #333}
- .month h2{font:700 18pt Georgia;margin:10pt 0}.month h2 em{color:#111}
- .weekdays,.days{grid-template-columns:repeat(7,minmax(0,1fr))}
- .weekdays span{padding:5pt 0;font-size:9pt}
- .days,.days>span,.days button{border-color:#555}
- .days button,.days>span{aspect-ratio:auto;height:19mm;min-height:0;width:100%;padding:0;opacity:1;background:white!important;color:#111!important;-webkit-text-fill-color:currentColor;font:13pt Arial;gap:3pt}
- .days button.sponsored b{text-decoration:line-through}
- .days button.sponsored::after{display:none}
- .days button small{display:block;font:10pt Arial}
- .days button.sponsored small{font-size:9pt;font-weight:bold}
-}
-@media print and (orientation:landscape){.days button,.days>span{height:14mm}.print-intro h2{font-size:17pt}.print-intro p{font-size:10pt}}
+
+.sharebar [data-share]{grid-column:1/-1}
