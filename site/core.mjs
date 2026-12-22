@@ -1,7 +1,7 @@
 export const SUPABASE_URL = "https://onejynhbuesebccwssuz.supabase.co";
 export const SUPABASE_KEY = "sb_publishable_fuNq9rUAf_spgYttzXsJHg_C8NOggf2";
 export const SESSION_KEY = "crhs-fundraiser-session";
-export const LUDUS_URL = "https://crhstheatre.ludus.com/";
+export const LUDUS_URL = "https://crhstheatre.ludus.com/donate";
 
 export function escapeHTML(value) {
   return String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
@@ -12,6 +12,7 @@ export function safeColor(value) {
 }
 
 export function activeRound(person, reservations) {
+  reservations = reservations.filter(x => x.day >= 1 && x.day <= 28);
   const highest = Math.max(1, ...reservations.map(item => Number(item.round) || 1));
   const daysByRound = new Map();
   for (const item of reservations) {
@@ -21,11 +22,11 @@ export function activeRound(person, reservations) {
   }
   // Reopened dates in earlier rounds must remain available to supporters.
   let round = 1;
-  while (round <= highest && daysByRound.get(round)?.size === 30) round++;
+  while (round <= highest && daysByRound.get(round)?.size === 28) round++;
   const goalRound = Math.min(100, Math.max(highest, round));
   const raised = reservations.reduce((sum, item) => sum + Number(item.amount ?? item.day), 0);
   return {...person, round: Math.min(round, 100), full: round > 100,
-    raised, goal: Math.max(Number(person.goal) || 465, goalRound * 465),
+    raised, goal: goalRound * 406,
     sponsored: [...(daysByRound.get(Math.min(round, 100)) || [])]};
 }
 

@@ -54,3 +54,23 @@ button[aria-busy="true"]::after {
   *, *::before, *::after { animation: none !important; transition: none !important; }
   button:hover, a:hover, button:active, a:active { transform: none !important; }
 }
+[hidden]{display:none!important}
+.hero,.gear>div,.stage{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:3vw}
+.hero,.gear,.fundraisers,.how-section{padding:clamp(32px,5vw,85px) 6vw}
+.stage{gap:5px;transform:rotate(-2deg);padding:9px;background:#fff;box-shadow:0 14px 32px #123d2c26}
+.stage img,.gear img{width:100%;display:block;aspect-ratio:1.5;object-fit:cover}
+.gear{background:var(--cream)}.gear>div{align-items:start}.gear img{height:clamp(180px,22vw,340px);background:white;object-fit:contain}.gear article+article img{object-fit:cover}
+.gear h3{font:700 30px Georgia;margin-bottom:0}.gear p{line-height:1.55}
+.sharebar,.hero-actions{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:24px 0;overflow-wrap:anywhere}
+.summary{background:var(--green);color:white;padding:20px;margin:20px 0}
+.finder{width:min(100%,420px);padding:14px 18px;border:1px solid var(--green);border-radius:8px;margin:12px 0}
+progress{width:100%;accent-color:var(--green)}.admin-person{overflow-wrap:anywhere}
+@media(max-width:760px){.hero,.gear>div{grid-template-columns:1fr;gap:26px}.hero h1{font-size:clamp(42px,11vw,68px)}}
+.topbar nav{display:flex;gap:12px;align-items:center}
+.topbar .create-link{background:var(--green);color:white;max-width:none}
+.auth-card .reveal{display:flex;gap:9px;align-items:center;margin:12px 0}
+.auth-card .reveal input{width:18px;height:18px;margin:0;accent-color:var(--green)}
+.summary .pill,.notice .pill{color:var(--green);background:white;margin:8px}
+.print-url{display:none}.dashboard progress{display:block;margin:10px 0}
+@media(max-width:660px){.topbar{flex-direction:column;height:auto;padding:14px;gap:12px}.topbar nav{flex-wrap:wrap;justify-content:center}.topbar .create-link{max-width:none}.dashboard-actions,.account-actions{flex-wrap:wrap}.admin .dash-head h1{font-size:44px}.sharebar{gap:8px}.sharebar .pill{padding:9px}}
+@media print{.topbar,footer,.sharebar,.dashboard-actions,.account-actions,.hero-actions,#payment-note,.demo{display:none!important}.print-url{display:block;overflow-wrap:anywhere}.dashboard,.personal{display:block;padding:0}.calendar{box-shadow:none;break-inside:avoid}.personal h1,.dashboard h1{font-size:34px}.days button small{display:block}.days button{min-height:44px}.calendar{max-width:640px}}
