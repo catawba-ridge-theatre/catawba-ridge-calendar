@@ -15,11 +15,15 @@ before(async()=>{
 after(async()=>{await browser?.close();});
 const person={id:'22222222-2222-4222-8222-222222222222',slug:'test-person',name:'Test Person',initials:'TP',color:'#123d2c',raised:0,goal:406};
 const session={user:{id:'11111111-1111-4111-8111-111111111111'},access_token:'test-token',refresh_token:'test-refresh',expires_at:9999999999};
-async function fixture({account=false,admin=false,people=[person],delay=0}={}){
+async function fixture({account=false,admin=false,open=true,people=[person],delay=0}={}){
   const context=await browser.newContext();const page=await context.newPage();const errors=[];const writes=[];let days=[];
   await context.route(origin+'/**', async route=>{
     const file=new URL(route.request().url()).pathname.slice(1)||'index.html';
     if(!/^[a-zA-Z0-9.-]+$/.test(file)) return route.abort();
+    if(file==='core.mjs' && open){
+      const code=await readFile(join(root,file),'utf8');
+      return route.fulfill({contentType:'text/javascript',body:code.replace('DONATIONS_OPEN = false','DONATIONS_OPEN = true')});
+    }
     await route.fulfill({path:join(root,file),contentType:file.endsWith('mjs')?'text/javascript':undefined});
   });
   page.setDefaultTimeout(4000);
@@ -47,7 +51,9 @@ test('public reservation updates immediately, keeps calendar open, opens Ludus s
     await f.page.goto(`${origin}/#/calendar/test-person`);
     const popup=f.page.waitForEvent('popup');
     await f.page.getByRole('button',{name:'February 5, $5 donation',exact:true}).click();
-    const payment=await popup;await payment.waitForURL('https://crhstheatre.ludus.com/donate');
+    assert.equal(f.writes.length,0);
+    await f.page.getByRole('button',{name:'Confirm student and reserve'}).click();
+    const payment=await popup;await payment.waitForURL('https://crhstheatre.ludus.com/fundraisers/8073');
     await f.page.getByRole('button',{name:'February 5, reserved',exact:true}).waitFor();
     assert.equal(await f.page.getByRole('button',{name:'February 5, reserved',exact:true}).isDisabled(),true);
     assert.equal(f.writes.length,1);assert.match(f.page.url(),/#\/calendar\/test-person/);
@@ -105,6 +111,16 @@ test('login and registration are separate and password visibility is optional',a
   await f.page.getByRole('link',{name:'Create a calendar',exact:true}).click();
   await f.page.getByRole('button',{name:'Create my account'}).waitFor();
   assert.equal(await f.page.locator('#password').getAttribute('autocomplete'),'new-password');
+  assert.deepEqual(f.writes,[]);
+ }finally{await f.context.close()}
+});
+
+test('private campaign disables every date and never links to checkout',async()=>{
+ const f=await fixture({open:false});try{
+  await f.page.goto(origin+'/#/calendar/test-person');
+  await f.page.locator('.calendar').waitFor();
+  assert.equal(await f.page.locator('.days button:disabled').count(),28);
+  assert.equal(await f.page.locator('a[href*="ludus.com"]').count(),0);
   assert.deepEqual(f.writes,[]);
  }finally{await f.context.close()}
 });

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {activeRound, escapeHTML, safeColor, calendarIdentity, createApi, SESSION_KEY, LUDUS_URL} from '../site/core.mjs';
 
 test('payments use the official theatre donation form', () => {
-  assert.equal(LUDUS_URL, 'https://crhstheatre.ludus.com/donate');
+  assert.equal(LUDUS_URL, 'https://crhstheatre.ludus.com/fundraisers/8073');
 });
 
 const user = {id:'11111111-1111-4111-8111-111111111111'};
