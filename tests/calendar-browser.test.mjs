@@ -115,12 +115,20 @@ test('login and registration are separate and password visibility is optional',a
  }finally{await f.context.close()}
 });
 
-test('private campaign disables every date and never links to checkout',async()=>{
+test('private Ludus campaign accepts student reservations without opening payment',async()=>{
  const f=await fixture({open:false});try{
   await f.page.goto(origin+'/#/calendar/test-person');
   await f.page.locator('.calendar').waitFor();
-  assert.equal(await f.page.locator('.days button:disabled').count(),28);
+  assert.equal(await f.page.locator('.days button:enabled').count(),28);
+  await f.page.locator('[data-day="6"]').click();
+  await f.page.getByRole('button',{name:'Cancel'}).click();
+  assert.equal(f.writes.length,0);
+  await f.page.locator('[data-day="6"]').click();
+  await f.page.getByRole('button',{name:'Confirm student and reserve'}).click();
+  await f.page.getByText(/No payment has been taken/).waitFor();
+  assert.equal(f.context.pages().length,1);
+  assert.equal(f.writes[0].participant_id,person.id);
   assert.equal(await f.page.locator('a[href*="ludus.com"]').count(),0);
-  assert.deepEqual(f.writes,[]);
+  assert.equal(f.writes.length,1);
  }finally{await f.context.close()}
 });
