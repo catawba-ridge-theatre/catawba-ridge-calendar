@@ -153,7 +153,7 @@ test('share, email and copy link point to the public calendar from both views',a
    await f.page.evaluate(()=>{delete navigator.share});
    await f.page.locator('[data-share]').click();
    assert.equal(await f.page.evaluate(()=>window.copied),message);
-   await f.page.goto('about:blank');
+   await f.page.goto(origin+'/?reset=share');
   }
   assert.deepEqual(f.errors,[]);
  }finally{await f.context.close()}
