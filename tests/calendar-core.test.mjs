@@ -1,6 +1,10 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {activeRound, escapeHTML, safeColor, calendarIdentity, createApi, SESSION_KEY} from '../site/core.mjs';
+import {activeRound, escapeHTML, safeColor, calendarIdentity, createApi, SESSION_KEY, LUDUS_URL} from '../site/core.mjs';
+
+test('payments use the official theatre donation form', () => {
+  assert.equal(LUDUS_URL, 'https://crhstheatre.ludus.com/fundraisers/8073');
+});
 
 const user = {id:'11111111-1111-4111-8111-111111111111'};
 const session = {user, access_token:'old', refresh_token:'refresh', expires_at:9999999999};
@@ -10,7 +14,7 @@ function setup(fetcher, initial = session) {
   let expired = 0;
   return {api:createApi({storage,fetcher,onExpired:()=>expired++}), values, expired:()=>expired};
 }
-const round = n => Array.from({length:30}, (_,i)=>({round:n,day:i+1,amount:i+1}));
+const round = n => Array.from({length:28}, (_,i)=>({round:n,day:i+1,amount:i+1}));
 
 test('escapes text and attributes; rejects injected CSS', () => {
   assert.equal(escapeHTML('<img src=x onerror="alert(1)">'), '&lt;img src=x onerror=&quot;alert(1)&quot;&gt;');
@@ -22,20 +26,20 @@ test('blank/markup names rejected; Unicode names get stable safe links', () => {
   assert.throws(()=>calendarIdentity('<img>', user.id));
   assert.equal(calendarIdentity(' 李 明 ',user.id).slug, `fundraiser-${user.id}`);
 });
-test('$465 stays accumulated toward $930 in encore round', () => {
-  const result = activeRound({goal:465}, round(1));
-  assert.equal(result.raised,465); assert.equal(result.goal,930); assert.equal(result.round,2);
+test('$406 stays accumulated toward $812 in encore round', () => {
+  const result = activeRound({goal:406}, round(1));
+  assert.equal(result.raised,406); assert.equal(result.goal,812); assert.equal(result.round,2);
 });
 test('reopened older rounds become available without losing later donations', () => {
-  const result=activeRound({goal:465},[...round(1).filter(x=>x.day!==5),{round:2,day:10,amount:10}]);
-  assert.equal(result.round,1); assert.equal(result.raised,470); assert.equal(result.goal,930);
+  const result=activeRound({goal:406},[...round(1).filter(x=>x.day!==5),{round:2,day:10,amount:10}]);
+  assert.equal(result.round,1); assert.equal(result.raised,411); assert.equal(result.goal,812);
   assert.ok(!result.sponsored.includes(5));
 });
 test('totals decrease after removal; stale raised field cannot inflate totals', () => {
-  assert.equal(activeRound({goal:465,raised:900},[]).raised,0);
+  assert.equal(activeRound({goal:406,raised:900},[]).raised,0);
 });
 test('round 100 does not offer an invalid round 101', () => {
-  const r=activeRound({goal:465},Array.from({length:100},(_,i)=>round(i+1)).flat());
+  const r=activeRound({goal:406},Array.from({length:100},(_,i)=>round(i+1)).flat());
   assert.equal(r.full,true); assert.equal(r.round,100);
 });
 test('empty successful responses never cause JSON parsing errors', async () => {
