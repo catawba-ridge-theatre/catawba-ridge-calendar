@@ -1,4 +1,4 @@
-import {DONATIONS_OPEN, createApi, escapeHTML as h, safeColor, activeRound, calendarIdentity, LUDUS_URL, SESSION_KEY} from "./core.mjs?v=16";
+import {DONATIONS_OPEN, createApi, escapeHTML as h, safeColor, activeRound, calendarIdentity, LUDUS_URL, SESSION_KEY} from "./core.mjs?v=17";
 const app = document.querySelector("#app");
 const weekdays = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
 let viewId = 0;
@@ -12,6 +12,7 @@ function busy(button, value) {
 function errorHTML(error) { return `<p class="error" role="alert">${h(error.message)}</p><button class="pill" data-retry>Refresh this page</button>`; }
 function paymentMessage(day, person) {
   const note = h("February 2027 | " + person.name + " | Day " + day + " | Round " + person.round);
+  if (!DONATIONS_OPEN) return `<div class="notice">February ${day} is reserved for ${h(person.name)}. No payment has been taken. Save this note for when Ludus opens.<p>${note}</p><button class="pill" data-note="${note}">Copy payment note</button></div>`;
   return `<div class="notice">Day ${day} is reserved. Donate $${day} to the calendar fundraiser. Credit ${h(person.name)} in Student Credit. Paste this in Comments so we can credit your student.<p>${note}</p><button class="pill" data-note="${note}">Copy payment note</button><a href="${LUDUS_URL}" target="_blank" rel="noopener noreferrer">Open Ludus in a new tab →</a></div>`;
 }
 
@@ -87,7 +88,7 @@ async function home() {
   app.innerHTML = `${header()}<main><section class="hero">
     <div><p class="eyebrow">FEBRUARY 2027 &nbsp; / &nbsp; CATAWBA RIDGE THEATRE</p><h1>Pick a day.<br><em>Back the show.</em></h1>
     <p class="lead">Choose a student and a date. February 12 means a $12 gift. Fill all 28 days and one calendar brings in $406 for our theatre.</p>
-    ${DONATIONS_OPEN?'':'<p class="muted"><strong>Preview only.</strong> Reservations and donations are closed.</p>'}
+    ${DONATIONS_OPEN?'':'<p class="muted"><strong>Reservations are open.</strong> Payment through Ludus will open separately.</p>'}
     <div class="hero-actions"><a class="button" href="#fundraisers">Find a student →</a><a href="#how">How it works</a></div></div>
     <div class="stage">${[1,2,3,4].map(i=>`<img src="./show${i}.jpg" alt="${['Three actors in matching blue dresses','Mamma Mia! ensemble on a blue-lit stage','Alice and the Queen of Hearts','Two actors dancing under stage lights'][i-1]}">`).join('')}</div>
   </section>
@@ -96,7 +97,7 @@ async function home() {
   <section class="gear"><p class="eyebrow">WHERE YOUR GIFT GOES</p><h2>Behind the curtain</h2><div>
   <article><img src="./drape.jpg" loading="lazy" alt="Pipe and drape backdrop kit"><h3>50′ × 8′ pipe and drape</h3><p>Portable curtains give our crew a way to hide scenery and create backstage space wherever we perform.</p><a href="https://www.onlineeei.com/50x8_backdrop_kit.cfm">See the backdrop kit ↗</a></article>
   <article><img src="./camera.jpg" loading="lazy" alt="Example camera for theatre photography"><h3>A theatre camera</h3><p>Students can photograph rehearsals, costumes and set builds for our archives and publicity. Camera shown as an example.</p></article></div></section>
-  <section id="how" class="how-section"><p class="eyebrow">HOW IT WORKS</p><h2>Pick a day.<br><em>Support our stage.</em></h2><div class="how-steps"><article><b>01</b><h3>Choose a fundraiser</h3><p>Select the participant you want to support.</p></article><article><b>02</b><h3>Pick a February date</h3><p>The date number is the donation amount. Open dates are ready to choose.</p></article><article><b>03</b><h3>Complete payment</h3><p>You’ll be sent to Catawba Ridge Theatre’s official Ludus page.</p></article></div><a class="button" href="#/create">Create a calendar →</a></section>
+  <section id="how" class="how-section"><p class="eyebrow">HOW IT WORKS</p><h2>Pick a day.<br><em>Support our stage.</em></h2><div class="how-steps"><article><b>01</b><h3>Choose a fundraiser</h3><p>Select the participant you want to support.</p></article><article><b>02</b><h3>Pick a February date</h3><p>The date number is the donation amount. Open dates are ready to choose.</p></article><article><b>03</b><h3>Complete payment</h3><p>${DONATIONS_OPEN?'Complete your donation on Ludus.':'Save your payment note and pay when the Ludus fundraiser opens.'}</p></article></div><a class="button" href="#/create">Create a calendar →</a></section>
   </main>${footer()}`;
   try {
     const people = await loadPeople();
@@ -144,11 +145,12 @@ async function personalCalendar(slug, notice = "") {
     if (!person.name?.trim() || !person.id) throw new Error("This student calendar is unavailable.");
     app.innerHTML = `${header()}<main class="personal">
       <section><a href="#/">← All fundraisers</a><p class="eyebrow">FEBRUARY CALENDAR FUNDRAISER</p><h1>Support<br><em>${h(person.name)}</em></h1>
-      <p class="lead">${DONATIONS_OPEN ? 'Pick a date and confirm your student. On Ludus, credit the same student and paste your payment note into Comments.' : 'Donations are closed. You can view the dates, but reservations and payments are unavailable.'}</p>
+      <p class="lead">${DONATIONS_OPEN ? 'Pick a date and confirm your student. On Ludus, credit the same student and paste your payment note into Comments.' : 'Choose a date and confirm your student to reserve it. Save your payment note. Ludus payments are not open yet.'}</p>
       <p class="total"><b>$${person.raised}</b> reserved of $${person.goal}</p><p class="muted">Reservations include payments awaiting admin review.</p>${sharing(person)}</section>
-      <section>${calendarGrid(person,!DONATIONS_OPEN)}<dialog id="credit"><form method="dialog"><p class="eyebrow">CONFIRM STUDENT CREDIT</p><h2></h2><p id="credit-amount"></p><p>Use this student’s name in Ludus Student Credit. Copy the note below into the required Comments field.</p><p id="reference"></p><button class="pill" type="button" data-note="">Copy payment note</button><div class="sharebar"><button type="submit" value="cancel" class="pill">Cancel</button><button class="button" type="submit" value="reserve">Confirm student and reserve</button></div></form></dialog><div id="payment-note" role="status" aria-live="polite">${notice}</div></section>
+      <section>${calendarGrid(person)}<dialog id="credit"><form method="dialog"><p class="eyebrow">CONFIRM STUDENT CREDIT</p><h2></h2><p id="credit-amount"></p><p>Use this student’s name in Ludus Student Credit. Copy the note below into the required Comments field.</p><p id="reference"></p><button class="pill" type="button" data-note="">Copy payment note</button><div class="sharebar"><button type="submit" value="cancel" class="pill">Cancel</button><button class="button" type="submit" value="reserve">Confirm student and reserve</button></div></form></dialog><div id="payment-note" role="status" aria-live="polite">${notice}</div></section>
     </main>${footer()}`;
-    if (!DONATIONS_OPEN) return;
+
+    if (notice) document.querySelector('#payment-note').scrollIntoView({block:'center'});
     let saving = false;
     const dialog = document.querySelector('#credit');
     let selected;
@@ -172,11 +174,11 @@ async function personalCalendar(slug, notice = "") {
         const button = selected;
         saving = true;
         const day = Number(button.dataset.day);
-        const paymentTab = window.open("about:blank", "_blank");
+        const paymentTab = DONATIONS_OPEN ? window.open("about:blank", "_blank") : null;
         if (paymentTab) paymentTab.opener = null;
         busy(button, true);
         document.querySelectorAll('.days button').forEach(b => b.disabled = true);
-        document.querySelector("#payment-note").innerHTML = `<div class="notice">Reserving day ${day} and opening Ludus…</div>`;
+        document.querySelector("#payment-note").innerHTML = `<div class="notice">Reserving day ${day}…</div>`;
         try {
           await request("rest/v1/sponsored_days", {
             method: "POST",
@@ -280,7 +282,7 @@ async function dashboard() {
     const calendars = await request(`rest/v1/participants?select=id,slug,name,initials,raised,goal&owner_id=eq.${session.user.id}`, {}, true);
     if (!current(id)) return;
     if (!calendars[0]) {
-      document.querySelector("#dashboard-content").innerHTML = `<section class="setup"><h2>Create your calendar</h2><form id="name-form"><label>Public display name (first name and last initial work well)<input id="name" autocomplete="name" maxlength="80" required></label><p id="setup-message" role="status"></p><button class="button">Create my calendar</button></form></section>`;
+      document.querySelector("#dashboard-content").innerHTML = `<section class="setup"><h2>Create your calendar</h2><form id="name-form"><label>Public display name (first name and last initial work well)<input id="name" autocomplete="name" maxlength="80" required></label><p id="setup-message" role="status"></p><button type="submit" class="button">Create my calendar</button></form></section>`;
       let creatingCalendar = false;
       document.querySelector("#name-form").addEventListener("submit", async (event) => {
         event.preventDefault();
