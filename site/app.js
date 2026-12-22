@@ -25,9 +25,24 @@ function groupDays(days) {
   return map;
 }
 function sharing(person) {
-  const url = location.origin + location.pathname + '#/calendar/' + encodeURIComponent(person.slug);
-  const text = 'Pick a February date to support ' + person.name + ' at Catawba Ridge Theatre! The day you choose is the amount you give.';
-  return `<div class="sharebar"><button class="pill" data-share="${h(url)}" data-text="${h(text)}">Share calendar</button><a href="mailto:?subject=Support%20Catawba%20Ridge%20Theatre&body=${encodeURIComponent(text+' '+url)}">Email</a><button class="pill" data-print>Print calendar</button><span role="status"></span></div><p class="print-url">${h(url)}</p>`;
+  const url = new URL('./', location.href);
+  url.hash = '/calendar/' + encodeURIComponent(person.slug);
+  const subject = 'Support ' + person.name + ' at Catawba Ridge Theatre';
+  const message = 'Help ' + person.name + ' raise money for Catawba Ridge Theatre! Pick a February date and give that amount. February 12 means $12.' + '\n\n' + url.href;
+  const email = 'mailto:?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(message.replaceAll('\n','\r\n'));
+  return `<div class="sharebar">
+    <button class="pill" type="button" data-share data-text="${h(message)}">Share calendar</button>
+    <a class="pill" href="${h(email)}">Email calendar</a>
+    <button class="pill" type="button" id="share-calendar" data-copy="${h(url.href)}">Copy link</button>
+    <button class="pill" type="button" data-print>Print calendar</button>
+    <span role="status"></span>
+  </div>
+  <div class="print-intro"><strong>Catawba Ridge Theatre · February 2027</strong>
+    <h2>Support ${h(person.name)}</h2>
+    <p>Choose an open date and give that dollar amount. Each full calendar raises $406 for student headshots and backstage curtains.</p>
+    <p>Reserve a date online and credit ${h(person.name)} when you pay.</p>
+    <a href="${h(url.href)}">${h(url.href)}</a>
+  </div>`;
 }
 app.addEventListener('click', async e => {
   const note = e.target.closest('[data-note]');
@@ -37,15 +52,29 @@ app.addEventListener('click', async e => {
     return;
   }
   if (e.target.closest('[data-print]')) return window.print();
-  const b = e.target.closest('[data-share]');
-  if (!b) return;
-  const {url,text} = b.dataset;
-  const msg = b.parentElement.querySelector('span');
+  const button = e.target.closest('[data-share],[data-copy]');
+  if (!button) return;
+  const msg = button.parentElement.querySelector('[role=status]');
+  const text = button.dataset.copy || button.dataset.text;
+  msg.textContent = '';
+  if (button.hasAttribute('data-share') && navigator.share) {
+    // Some receivers drop the separate Web Share URL. Keep it in the actual message.
+    try { await navigator.share({text}); return; }
+    catch (err) { if (err.name === 'AbortError') return; }
+  }
   try {
-    if (navigator.share) return await navigator.share({title:document.title,text,url});
-    await navigator.clipboard.writeText(text+' '+url);
-    msg.textContent = 'Message and link copied!';
-  } catch (err) { if (err.name !== 'AbortError') msg.textContent = text+' '+url; }
+    await navigator.clipboard.writeText(text);
+    msg.textContent = button.dataset.copy ? 'Calendar link copied!' : 'Message and calendar link copied!';
+  } catch {
+    const field = document.createElement('textarea');
+    field.readOnly = true;
+    field.value = text;
+    field.setAttribute('aria-label','Calendar link and message');
+    msg.textContent = 'Select and copy the text below.';
+    msg.append(field);
+    field.focus();
+    field.select();
+  }
 });
 async function loadPeople() {
   const [people, days] = await Promise.all([
@@ -96,7 +125,7 @@ async function home() {
   <section id="fundraisers" class="fundraisers"><p class="eyebrow">OUR FUNDRAISERS</p><h2>Who will you support?</h2><input class="finder" disabled type="search" aria-label="Find a student" placeholder="Search by name"><p role="status" id="matches"></p><div class="cards" id="cards"><p>Loading calendars…</p></div></section>
   <section class="gear"><p class="eyebrow">WHERE YOUR GIFT GOES</p><h2>Behind the curtain</h2><div>
   <article><img src="./drape.jpg" loading="lazy" alt="Pipe and drape backdrop kit"><h3>50′ × 8′ pipe and drape</h3><p>Portable curtains give our crew a way to hide scenery and create backstage space wherever we perform.</p><a href="https://www.onlineeei.com/50x8_backdrop_kit.cfm">See the backdrop kit ↗</a></article>
-  <article><img src="./camera.jpg" loading="lazy" alt="Example camera for theatre photography"><h3>A theatre camera</h3><p>Students can photograph rehearsals, costumes and set builds for our archives and publicity. Camera shown as an example.</p></article></div></section>
+  <article><img src="./camera.jpg" loading="lazy" alt="Example camera for student headshots"><h3>A camera for student headshots</h3><p>A dedicated camera will let us take student headshots for playbills, cast announcements and theatre portfolios. Camera shown as an example.</p></article></div></section>
   <section id="how" class="how-section"><p class="eyebrow">HOW IT WORKS</p><h2>Pick a day.<br><em>Support our stage.</em></h2><div class="how-steps"><article><b>01</b><h3>Choose a fundraiser</h3><p>Select the participant you want to support.</p></article><article><b>02</b><h3>Pick a February date</h3><p>The date number is the donation amount. Open dates are ready to choose.</p></article><article><b>03</b><h3>Complete payment</h3><p>${DONATIONS_OPEN?'Complete your donation on Ludus.':'Save your payment note and pay when the Ludus fundraiser opens.'}</p></article></div><a class="button" href="#/create">Create a calendar →</a></section>
   </main>${footer()}`;
   try {
@@ -307,16 +336,8 @@ async function dashboard() {
     const reservedDays = await list(`rest/v1/sponsored_days?select=day,amount,round&participant_id=eq.${person.id}&order=id`, true);
     if (!current(id)) return;
     Object.assign(person, activeRound(person, reservedDays));
-    document.querySelector("#dashboard-content").innerHTML = `<div class="dashboard-actions"><a class="button" href="#/calendar/${encodeURIComponent(person.slug)}">View public calendar →</a><button class="pill" id="share-calendar">Copy calendar link</button></div><p class="total"><b>$${person.raised}</b> reserved of $${person.goal}</p><p>Round ${person.round} · ${person.sponsored.length} of 28 dates reserved · $${person.goal-person.raised} left to reserve.</p><progress max="${person.goal}" value="${person.raised}" aria-label="Reserved funds"></progress>${sharing(person)}<p> Administrators review Ludus payments and reopen unpaid dates.</p>${calendarGrid(person, true)}<p id="dash-message" role="status"></p>`;
-    document.querySelector('#share-calendar').addEventListener('click', async () => {
-      const url = `${location.origin + location.pathname}#/calendar/${encodeURIComponent(person.slug)}`;
-      try {
-        await navigator.clipboard.writeText(url);
-        if (current(id)) document.querySelector('#dash-message').textContent = 'Calendar link copied!';
-      } catch {
-        if (current(id)) document.querySelector('#dash-message').textContent = `Copy this link: ${url}`;
-      }
-    });
+    document.querySelector("#dashboard-content").innerHTML = `<div class="dashboard-actions"><a class="button" href="#/calendar/${encodeURIComponent(person.slug)}">View public calendar →</a></div><p class="total"><b>$${person.raised}</b> reserved of $${person.goal}</p><p>Round ${person.round} · ${person.sponsored.length} of 28 dates reserved · $${person.goal-person.raised} left to reserve.</p><progress max="${person.goal}" value="${person.raised}" aria-label="Reserved funds"></progress>${sharing(person)}<p> Administrators review Ludus payments and reopen unpaid dates.</p>${calendarGrid(person, true)}<p id="dash-message" role="status"></p>`;
+
   } catch (error) {
     if (current(id)) document.querySelector("#dashboard-content").innerHTML = errorHTML(error);
   }

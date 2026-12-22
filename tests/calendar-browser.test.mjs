@@ -132,3 +132,66 @@ test('private Ludus campaign accepts student reservations without opening paymen
   assert.equal(f.writes.length,1);
  }finally{await f.context.close()}
 });
+
+test('share, email and copy link point to the public calendar from both views',async()=>{
+ const f=await fixture({account:true,people:[{...person,name:"Jo & Pat"}]});
+ try{
+  await f.page.addInitScript(()=>{
+   Object.defineProperty(navigator,'share',{configurable:true,value:async data=>{window.shareData=data}});
+   Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.copied=text}}});
+  });
+  const url=origin+'/#/calendar/test-person';
+  for(const path of ['/#/dashboard','/#/calendar/test-person']){
+   await f.page.goto(origin+path);
+   await f.page.locator('[data-share]').click();
+   const message=await f.page.evaluate(()=>window.shareData.text);
+   assert(message.endsWith('\n'+url));
+   const mail=new URL(await f.page.locator('a[href^="mailto:"]').getAttribute('href'));
+   assert.equal(mail.searchParams.get('body').replaceAll('\r',''),message);
+   await f.page.locator('[data-copy]').click();
+   assert.equal(await f.page.evaluate(()=>window.copied),url);
+   await f.page.evaluate(()=>{delete navigator.share});
+   await f.page.locator('[data-share]').click();
+   assert.equal(await f.page.evaluate(()=>window.copied),message);
+   await f.page.goto('about:blank');
+  }
+  assert.deepEqual(f.errors,[]);
+ }finally{await f.context.close()}
+});
+test('phone, Duo, tablet and desktop layouts survive rotation and fit all seven columns',async()=>{
+ const f=await fixture({account:true,admin:true});
+ try{
+  const sizes=[[320,568],[375,667],[390,844],[430,932],[540,720],[720,1114],[768,1024],[820,1180],[1024,1366],[1440,900]];
+  for(const [path,selector] of [['/','#cards .person'],['/#/calendar/test-person','.personal .calendar'],['/#/dashboard','#dashboard-content .calendar'],['/#/admin','.admin-person']]){
+   await f.page.goto(origin+path);
+   await f.page.locator(selector).first().waitFor();
+   for(const pair of sizes)for(const [width,height] of [pair,[...pair].reverse()]){
+    await f.page.setViewportSize({width,height});
+    const check=await f.page.evaluate(()=>{
+      const days=Array.from(document.querySelectorAll('.days button'));
+      return {overflow:document.documentElement.scrollWidth-innerWidth,columns:days.length?new Set(days.map(d=>Math.round(d.getBoundingClientRect().left))).size:7,small:days.some(d=>d.getBoundingClientRect().height<40)};
+    });
+    assert(check.overflow<=1 && check.columns===7&&!check.small,JSON.stringify({path,width,height,check}));
+   }
+  }
+  assert.deepEqual(f.errors,[]);
+ }finally{await f.context.close()}
+});
+test('single-page Letter and A4 calendar printouts from student and donor views',async()=>{
+ const f=await fixture({account:true});
+ try{
+  for(const path of ['/#/dashboard','/#/calendar/test-person']){
+   await f.page.goto(origin+path);
+   await f.page.locator('.calendar').waitFor();
+   await f.page.emulateMedia({media:'print'});
+   assert.equal(await f.page.locator('.print-intro:visible').count(),1);
+   assert.equal(await f.page.locator('.days button:visible').count(),28);
+   assert.equal(await f.page.locator('.sharebar:visible').count(),0);
+   for(const format of ['Letter','A4'])for(const landscape of [false,true]){
+    const pdf=await f.page.pdf({format,landscape});
+    assert.equal((pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)||[]).length,1,path+' '+format+' '+landscape);
+   }
+   await f.page.emulateMedia({media:'screen'});
+  }
+ }finally{await f.context.close()}
+});
