@@ -74,3 +74,6 @@ progress{width:100%;accent-color:var(--green)}.admin-person{overflow-wrap:anywhe
 .print-url{display:none}.dashboard progress{display:block;margin:10px 0}
 @media(max-width:660px){.topbar{flex-direction:column;height:auto;padding:14px;gap:12px}.topbar nav{flex-wrap:wrap;justify-content:center}.topbar .create-link{max-width:none}.dashboard-actions,.account-actions{flex-wrap:wrap}.admin .dash-head h1{font-size:44px}.sharebar{gap:8px}.sharebar .pill{padding:9px}}
 @media print{.topbar,footer,.sharebar,.dashboard-actions,.account-actions,.hero-actions,#payment-note,.demo{display:none!important}.print-url{display:block;overflow-wrap:anywhere}.dashboard,.personal{display:block;padding:0}.calendar{box-shadow:none;break-inside:avoid}.personal h1,.dashboard h1{font-size:34px}.days button small{display:block}.days button{min-height:44px}.calendar{max-width:640px}}
+
+#credit{max-width:min(92vw,480px);padding:28px;color:var(--green);background:var(--paper);border:1px solid var(--line);border-radius:12px;overflow-wrap:anywhere}
+#credit::backdrop{background:#092919b8}#credit h2{margin:10px 0;font:700 36px Georgia}#reference{background:var(--cream);padding:12px}

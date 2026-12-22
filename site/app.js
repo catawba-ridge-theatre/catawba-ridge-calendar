@@ -1,4 +1,4 @@
-import {createApi, escapeHTML as h, safeColor, activeRound, calendarIdentity, LUDUS_URL, SESSION_KEY} from "./core.mjs?v=15";
+import {DONATIONS_OPEN, createApi, escapeHTML as h, safeColor, activeRound, calendarIdentity, LUDUS_URL, SESSION_KEY} from "./core.mjs?v=16";
 const app = document.querySelector("#app");
 const weekdays = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
 let viewId = 0;
@@ -12,7 +12,7 @@ function busy(button, value) {
 function errorHTML(error) { return `<p class="error" role="alert">${h(error.message)}</p><button class="pill" data-retry>Refresh this page</button>`; }
 function paymentMessage(day, person) {
   const note = h("February 2027 | " + person.name + " | Day " + day + " | Round " + person.round);
-  return `<div class="notice">Day ${day} is reserved. In Ludus, select Give Once → Other and enter $${day}. Paste this in Comments so we can credit your student.<p>${note}</p><button class="pill" data-note="${note}">Copy payment note</button><a href="${LUDUS_URL}" target="_blank" rel="noopener noreferrer">Open Ludus in a new tab →</a></div>`;
+  return `<div class="notice">Day ${day} is reserved. Donate $${day} to the calendar fundraiser. Credit ${h(person.name)} in Student Credit. Paste this in Comments so we can credit your student.<p>${note}</p><button class="pill" data-note="${note}">Copy payment note</button><a href="${LUDUS_URL}" target="_blank" rel="noopener noreferrer">Open Ludus in a new tab →</a></div>`;
 }
 
 function groupDays(days) {
@@ -87,8 +87,9 @@ async function home() {
   app.innerHTML = `${header()}<main><section class="hero">
     <div><p class="eyebrow">FEBRUARY 2027 &nbsp; / &nbsp; CATAWBA RIDGE THEATRE</p><h1>Pick a day.<br><em>Back the show.</em></h1>
     <p class="lead">Choose a student and a date. February 12 means a $12 gift. Fill all 28 days and one calendar brings in $406 for our theatre.</p>
+    ${DONATIONS_OPEN?'':'<p class="muted"><strong>Preview only.</strong> Reservations and donations are closed.</p>'}
     <div class="hero-actions"><a class="button" href="#fundraisers">Find a student →</a><a href="#how">How it works</a></div></div>
-    <div class="stage">${[1,2,3,4].map(i=>`<img src="./show${i}.jpg" alt="Catawba Ridge Theatre production, photo ${i} of 4">`).join('')}</div>
+    <div class="stage">${[1,2,3,4].map(i=>`<img src="./show${i}.jpg" alt="${['Three actors in matching blue dresses','Mamma Mia! ensemble on a blue-lit stage','Alice and the Queen of Hearts','Two actors dancing under stage lights'][i-1]}">`).join('')}</div>
   </section>
   <section class="impact-strip"><div><strong id="raised-together">—</strong><span>reserved together</span></div><div><strong id="active-calendars">—</strong><span>active calendars</span></div><div><strong id="ways-to-help">—</strong><span>open dates</span></div></section>
   <section id="fundraisers" class="fundraisers"><p class="eyebrow">OUR FUNDRAISERS</p><h2>Who will you support?</h2><input class="finder" disabled type="search" aria-label="Find a student" placeholder="Search by name"><p role="status" id="matches"></p><div class="cards" id="cards"><p>Loading calendars…</p></div></section>
@@ -140,17 +141,35 @@ async function personalCalendar(slug, notice = "") {
       if(!current(id)) return;
       Object.assign(person,activeRound(person,dates));
     } else throw new Error('That calendar could not be found.');
-    if (!person) throw new Error("That calendar could not be found.");
+    if (!person.name?.trim() || !person.id) throw new Error("This student calendar is unavailable.");
     app.innerHTML = `${header()}<main class="personal">
       <section><a href="#/">← All fundraisers</a><p class="eyebrow">FEBRUARY CALENDAR FUNDRAISER</p><h1>Support<br><em>${h(person.name)}</em></h1>
-      <p class="lead">Choose an open date to reserve it. On Ludus, choose Give Once → Other, enter the day’s dollar amount and include ${h(person.name)}, the date and round ${person.round} in Comments.</p>
+      <p class="lead">${DONATIONS_OPEN ? 'Pick a date and confirm your student. On Ludus, credit the same student and paste your payment note into Comments.' : 'Donations are closed. You can view the dates, but reservations and payments are unavailable.'}</p>
       <p class="total"><b>$${person.raised}</b> reserved of $${person.goal}</p><p class="muted">Reservations include payments awaiting admin review.</p>${sharing(person)}</section>
-      <section>${calendarGrid(person)}<div id="payment-note" role="status" aria-live="polite">${notice}</div></section>
+      <section>${calendarGrid(person,!DONATIONS_OPEN)}<dialog id="credit"><form method="dialog"><p class="eyebrow">CONFIRM STUDENT CREDIT</p><h2></h2><p id="credit-amount"></p><p>Use this student’s name in Ludus Student Credit. Copy the note below into the required Comments field.</p><p id="reference"></p><button class="pill" type="button" data-note="">Copy payment note</button><div class="sharebar"><button type="submit" value="cancel" class="pill">Cancel</button><button class="button" type="submit" value="reserve">Confirm student and reserve</button></div></form></dialog><div id="payment-note" role="status" aria-live="polite">${notice}</div></section>
     </main>${footer()}`;
+    if (!DONATIONS_OPEN) return;
     let saving = false;
-    document.querySelectorAll(".days button:not(:disabled)").forEach((button) => {
-      button.addEventListener("click", async () => {
-        if (saving || !current(id)) return;
+    const dialog = document.querySelector('#credit');
+    let selected;
+    document.querySelectorAll(".days button:not(:disabled)").forEach(button => {
+      button.addEventListener("click", () => {
+        if(saving || !current(id)) return;
+        selected = button;
+        const day = Number(button.dataset.day);
+        dialog.querySelector('h2').textContent = person.name;
+        dialog.querySelector('#credit-amount').textContent = 'February '+day+' · $'+day+' · Round '+person.round;
+        const copy = dialog.querySelector('[data-note]');
+        copy.textContent = 'Copy payment note';
+        copy.dataset.note = dialog.querySelector('#reference').textContent = 'February 2027 | '+person.name+' | Day '+day+' | Round '+person.round;
+        dialog.showModal();
+      });
+    });
+    dialog.querySelector('form').addEventListener('submit', async event => {
+        event.preventDefault();
+        dialog.close();
+        if(event.submitter?.value!=='reserve'||!selected||saving||!current(id)) return;
+        const button = selected;
         saving = true;
         const day = Number(button.dataset.day);
         const paymentTab = window.open("about:blank", "_blank");
@@ -175,7 +194,6 @@ async function personalCalendar(slug, notice = "") {
           }
         }
       });
-    });
   } catch (error) {
     if (current(id)) document.querySelector(".personal").innerHTML = notice + errorHTML(error);
   }

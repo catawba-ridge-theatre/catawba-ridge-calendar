@@ -1,7 +1,9 @@
 export const SUPABASE_URL = "https://onejynhbuesebccwssuz.supabase.co";
 export const SUPABASE_KEY = "sb_publishable_fuNq9rUAf_spgYttzXsJHg_C8NOggf2";
 export const SESSION_KEY = "crhs-fundraiser-session";
-export const LUDUS_URL = "https://crhstheatre.ludus.com/donate";
+// Enable only once the dedicated campaign is on and checkout has been verified.
+export const DONATIONS_OPEN = false;
+export const LUDUS_URL = "https://crhstheatre.ludus.com/fundraisers/8073";
 
 export function escapeHTML(value) {
   return String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
